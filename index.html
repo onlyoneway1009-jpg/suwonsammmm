@@ -1796,6 +1796,7 @@ document.addEventListener('click', function(ev){
         if(arr.length) MAP_SEL = arr[0].id;
       }
       renderAll();
+      { const hm=document.querySelector('.hdr-mid'); if(hm) hm.scrollLeft=0; }
       if(S.view==='map'){ try{ window.scrollTo(0,0); }catch(e){} }
       setTimeout(function(){
         try{ if(KAKAO.map && KAKAO.map.relayout) KAKAO.map.relayout(); }catch(e){}
