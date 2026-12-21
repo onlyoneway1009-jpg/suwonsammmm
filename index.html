@@ -1200,26 +1200,18 @@ function renderMap(items){
   live.forEach(it=>{ const z=zoneOf(it); (zoneItems[z]=zoneItems[z]||[]).push(it); });
   const pins=[];
   const ZOFF = {하늘도시:[61,104,196], 운서역:[-150,-6,176], 넙디:[-150,72,176], 운남동:[-19,122,176], 기타:[0,84,176]};
+  const pinPos = {};
 
   /* 핀 라벨은 선택된 핀 1개만 — 상시 라벨(겹치는 운북동 라벨 등) 제거 */
   function pinHTML(it, x, y, r){
     const zm = ZONE_META[zoneOf(it)];
     const sel = MAP_SEL===it.id;
+    pinPos[it.id] = {x:x, y:y, r:r};
     let h = '<g class="pingroup'+(sel?' sel':'')+'" data-pin-id="'+esc(it.id)+'" tabindex="0" role="button" aria-label="'+esc(it.name+' · 월 총비용 '+won(nums(it).total))+'">';
     h += '<circle class="hit" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(r+9)+'"/>';
     if(sel) h += '<circle class="pinring" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(r+6)+'" stroke="'+zm.color+'"/>';
     h += '<circle class="pin" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r+'" fill="'+zm.color+'"/>';
     h += '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(r*0.3).toFixed(1)+'" fill="#fff" opacity=".92"/>';
-    if(sel){
-      const lbl = it.isCustom ? '내 추가' : (mapLabel(it)+' · '+man(nums(it).total));
-      let tw = 0; for(let i=0;i<lbl.length;i++){ const c=lbl.charCodeAt(i); tw += (c>0x2E80) ? 11.6 : (lbl[i]===' ' ? 3.6 : 6.6); }
-      const bw = Math.min(300, Math.round(tw + 18)), bh = 22;
-      const below = y < 105;
-      const by = below ? (y + r + 10) : (y - r - 10 - bh);
-      let bx = x - bw/2; bx = Math.max(46, Math.min(bx, 994 - bw));
-      h += '<g class="pinbubble"><rect x="'+bx.toFixed(1)+'" y="'+by.toFixed(1)+'" width="'+bw+'" height="'+bh+'" rx="11" fill="#fff" stroke="'+zm.color+'" stroke-width="1.3"/>'+
-        '<text class="pinlabel" x="'+(bx + bw/2).toFixed(1)+'" y="'+(by + 15).toFixed(1)+'" text-anchor="middle">'+esc(lbl)+'</text></g>';
-    }
     h += '</g>';
     return h;
   }
@@ -1263,6 +1255,19 @@ function renderMap(items){
       '<text class="zb-s" x="'+bcx.toFixed(1)+'" y="'+(by+36).toFixed(1)+'" text-anchor="middle">'+esc(stats||'T1 자차 정보 없음')+'</text></g>');
   });
   s += pins.join('');
+  /* 선택된 핀 라벨 버블은 모든 핀·구역 라벨 위에 맨 마지막에 그린다 */
+  const sit = live.find(x=>x.id===MAP_SEL);
+  if(sit && pinPos[MAP_SEL]){
+    const p = pinPos[MAP_SEL], zm = ZONE_META[zoneOf(sit)];
+    const lbl = sit.isCustom ? '내 추가' : (mapLabel(sit)+' · '+man(nums(sit).total));
+    let tw = 0; for(let i=0;i<lbl.length;i++){ const c=lbl.charCodeAt(i); tw += (c>0x2E80) ? 11.6 : (lbl[i]===' ' ? 3.6 : 6.6); }
+    const bw = Math.min(300, Math.round(tw + 18)), bh = 22;
+    const below = p.y < 105;
+    const by = below ? (p.y + p.r + 10) : (p.y - p.r - 10 - bh);
+    let bx = p.x - bw/2; bx = Math.max(46, Math.min(bx, 994 - bw));
+    s += '<g class="pinbubble"><rect x="'+bx.toFixed(1)+'" y="'+by.toFixed(1)+'" width="'+bw+'" height="'+bh+'" rx="11" fill="#fff" stroke="'+zm.color+'" stroke-width="1.3"/>'+
+      '<text class="pinlabel" x="'+(bx + bw/2).toFixed(1)+'" y="'+(by + 15).toFixed(1)+'" text-anchor="middle">'+esc(lbl)+'</text></g>';
+  }
   s += '<g class="origin" pointer-events="none">'+
     '<circle cx="'+t1x.toFixed(1)+'" cy="'+t1y.toFixed(1)+'" r="7"/>'+
     '<circle cx="'+t1x.toFixed(1)+'" cy="'+t1y.toFixed(1)+'" r="13" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/>'+
